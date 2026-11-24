@@ -21,10 +21,21 @@ def test_deepcopy_of_a_payload_holding_the_reply_keeps_the_footer():
     assert frame["text"].runtime_footer == FOOTER
 
 
-def test_copy_returns_the_immutable_reply_itself():
+def test_copy_keeps_the_text_and_the_footer():
+    """Copies are equal values, not the same object: ``__getnewargs_ex__`` rebuilds via __new__."""
     reply = _reply()
-    assert copy(reply) is reply
-    assert deepcopy(reply) is reply
+    for duplicate in (copy(reply), deepcopy(reply)):
+        assert isinstance(duplicate, FooteredReply)
+        assert str(duplicate) == str(reply)
+        assert duplicate.runtime_footer == FOOTER
+
+
+def test_rebuild_splits_at_the_stored_length_not_the_live_attribute():
+    """``runtime_footer`` is a plain attribute and may drift from the text it was built with."""
+    reply = _reply()
+    reply.runtime_footer = "a changed footer"
+    restored = pickle.loads(pickle.dumps(reply))
+    assert str(restored) == f"Here it is\n\n{FOOTER}"
 
 
 def test_pickle_roundtrip_keeps_the_footer_once():
